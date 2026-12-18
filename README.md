@@ -1,5 +1,27 @@
 # Google-File_System
-This is implementation of the paper "The Google File System" - ( t.ly/r_f7 ) 
+
+A distributed file system based on the paper [The Google File System](https://research.google/pubs/the-google-file-system/) (Ghemawat, Gobioff and Leung, 2003), built in Python and Flask by a team of four as a course project at IIIT Hyderabad.
+
+## How it works
+
+- **Master server** keeps the file namespace and the chunk map (which chunk servers hold each chunk). It hands out primary leases (60 s) for writes, so one replica orders mutations for a chunk.
+- **Chunk servers** store fixed-size chunks with checksums and send heartbeats with their chunk list and free disk space.
+- **Replication:** each chunk is written to 3 chunk servers, chosen by available space. When heartbeats from a chunk server stop, the master marks it dead and re-replicates its chunks from surviving copies.
+- **Deletes** are soft first (the file can be recovered), then removed by garbage collection.
+- **Client** splits large files into chunks, asks the master where to read or write, and talks to chunk servers directly for data.
+
+```mermaid
+flowchart LR
+  C[Client] -- metadata: where is chunk i? --> M[Master]
+  C -- data read / append --> P[Primary chunk server]
+  P -- forward write --> S1[Secondary]
+  P -- forward write --> S2[Secondary]
+  P & S1 & S2 -- heartbeat + chunk list --> M
+```
+
+My part: the master server's API, the master and chunk-server models (chunk placement, heartbeat tracking, leases, re-replication) and the Docker setup.
+
+The full design report is in [docs/Report.pdf](docs/Report.pdf).
 
 ## USED TECHNOLOGIES:
 - Python
